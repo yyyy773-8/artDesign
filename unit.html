@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Юнит — Art &amp; Design Interactive</title>
+<style>
+  :root {
+    --primary: #1a1a2e;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --bg: #f8f9fa;
+    --card: #ffffff;
+    --text: #2d2d2d;
+    --muted: #6c757d;
+    --success: #28a745;
+    --error: #dc3545;
+    --radius: 14px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* NAVBAR */
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(26, 26, 46, 0.97); backdrop-filter: blur(8px);
+    color: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .nav-inner {
+    max-width: 1100px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+  .nav-logo .badge {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #e94560, #f5a623);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 900;
+  }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; }
+  .nav-links a { color: #c9cde0; transition: color 0.2s; padding: 4px 0; }
+  .nav-links a:hover, .nav-links a.active { color: #fff; }
+  .nav-links a.active { border-bottom: 2px solid var(--accent); }
+  .nav-user { display: flex; align-items: center; gap: 12px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.08); padding: 6px 12px 6px 6px; border-radius: 24px;
+    font-size: 0.85rem;
+  }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #e94560, #f5a623);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; color: #fff;
+  }
+  .user-chip .name { font-weight: 600; line-height: 1.1; }
+  .user-chip .role { color: #8d99c4; font-size: 0.72rem; display: block; line-height: 1.1; }
+  .btn-logout {
+    background: transparent; border: 1.5px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 7px 14px; border-radius: 8px;
+    font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  .btn-logout:hover { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* BREADCRUMB + HEADER */
+  .breadcrumb { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+  .breadcrumb a { color: var(--accent); }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .unit-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 26px; flex-wrap: wrap;
+  }
+  .unit-number {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; font-weight: 800; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(233,69,96,0.35);
+  }
+  .unit-header h1 { font-size: 1.6rem; font-weight: 800; color: var(--primary); letter-spacing: -0.4px; }
+  .unit-header .subtitle { color: var(--muted); font-size: 0.92rem; width: 100%; margin-top: -8px; }
+  .unit-header .grade-badge {
+    margin-left: auto; padding: 8px 16px; border-radius: 10px;
+    font-size: 0.85rem; font-weight: 700;
+    background: #eef1f8; color: var(--muted);
+  }
+  .unit-header .grade-badge.g5 { background: #e8f5e9; color: #1b5e20; }
+  .unit-header .grade-badge.g4 { background: #e3f2fd; color: #0d47a1; }
+  .unit-header .grade-badge.g3 { background: #fff8e1; color: #b26a00; }
+  .unit-header .grade-badge.g2 { background: #fdecea; color: #b71c1c; }
+
+  /* BANNER "ПРЕДЫДУЩИЙ РЕЗУЛЬТАТ" */
+  .prev-result-banner {
+    display: none; background: #f1f5ff; border-left: 4px solid var(--accent2);
+    padding: 14px 18px; border-radius: 0 10px 10px 0;
+    margin-bottom: 20px; font-size: 0.92rem;
+    align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .prev-result-banner.show { display: flex; }
+  .prev-result-banner strong { color: var(--primary); }
+  .prev-result-banner button {
+    background: var(--primary); color: #fff; border: none;
+    padding: 7px 16px; border-radius: 8px;
+    font-family: inherit; font-size: 0.83rem; font-weight: 600;
+    cursor: pointer;
+  }
+  .prev-result-banner button:hover { background: #16213e; }
+
+  /* PROGRESS BAR */
+  .unit-progress {
+    background: var(--card); border-radius: var(--radius);
+    padding: 16px 22px; box-shadow: var(--shadow); margin-bottom: 24px;
+  }
+  .unit-progress .bar-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; font-size: 0.85rem; color: var(--muted);
+  }
+  .unit-progress .bar-head strong { color: var(--primary); }
+  .unit-progress .bar {
+    height: 12px; background: #eef1f8; border-radius: 8px; overflow: hidden;
+  }
+  .unit-progress .fill {
+    height: 100%; border-radius: 8px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.6s ease;
+  }
+
+  /* TASK CARD */
+  .task-card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 26px; margin-bottom: 20px;
+    box-shadow: var(--shadow); border-left: 5px solid var(--accent);
+  }
+  .task-card.done { border-left-color: var(--success); }
+  .task-card h2 {
+    font-size: 1.1rem; margin-bottom: 6px; color: var(--primary);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .task-label {
+    display: inline-block; background: var(--accent2); color: #fff;
+    font-size: 0.7rem; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .task-status {
+    margin-left: auto; font-size: 0.78rem; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px; background: #eef1f8; color: var(--muted);
+  }
+  .task-status.ok { background: #e8f5e9; color: #1b5e20; }
+  .task-status.part { background: #fff8e1; color: #b26a00; }
+  .task-instruction { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
+
+  /* READING */
+  .reading-text {
+    background: #f1f5ff; border-left: 4px solid var(--accent2);
+    padding: 16px 18px; border-radius: 0 10px 10px 0;
+    margin-bottom: 16px; font-size: 0.93rem; line-height: 1.7;
+  }
+  .reading-text strong { color: var(--primary); }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 15px; border: 2px solid #e9ecef; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; font-size: 0.93rem; background: #fafbfc;
+  }
+  .option:hover { border-color: #c5cae9; background: #f0f3ff; }
+  .option.selected { border-color: var(--accent); background: #fff5f7; }
+  .option .radio {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid #adb5bd; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .option.selected .radio { border-color: var(--accent); background: var(--accent); }
+  .option.selected .radio::after {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff;
+  }
+  .option.correct { border-color: var(--success) !important; background: #e8f5e9 !important; }
+  .option.correct .radio { border-color: var(--success); background: var(--success); }
+  .option.incorrect { border-color: var(--error) !important; background: #fdecea !important; }
+  .option.incorrect .radio { border-color: var(--error); background: var(--error); }
+
+  /* INPUT */
+  .input-group { display: flex; flex-direction: column; gap: 12px; }
+  .input-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .input-row label { font-size: 0.93rem; min-width: 200px; font-weight: 600; color: var(--primary); }
+  .input-row input[type="text"] {
+    flex: 1; min-width: 200px; padding: 10px 14px;
+    border: 2px solid #e9ecef; border-radius: 8px;
+    font-size: 0.93rem; font-family: inherit; background: #fafbfc; transition: border-color 0.2s;
+  }
+  .input-row input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .input-row input.correct { border-color: var(--success); background: #e8f5e9; }
+  .input-row input.incorrect { border-color: var(--error); background: #fdecea; }
+
+  /* MATCH */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .match-col h4 {
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .match-item {
+    padding: 11px 15px; border: 2px solid #e9ecef; border-radius: 10px;
+    background: #fafbfc; font-size: 0.92rem; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .match-item .num {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: var(--accent2); color: #fff; font-size: 0.78rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .match-col select {
+    width: 100%; padding: 10px 14px; border: 2px solid #e9ecef; border-radius: 8px;
+    font-size: 0.92rem; font-family: inherit; background: #fafbfc; cursor: pointer;
+    transition: border-color 0.2s; margin-bottom: 10px;
+  }
+  .match-col select:focus { outline: none; border-color: var(--accent); }
+  .match-col select.correct { border-color: var(--success); background: #e8f5e9; }
+  .match-col select.incorrect { border-color: var(--error); background: #fdecea; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 11px 24px; border: none; border-radius: 10px;
+    font-size: 0.93rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; display: inline-flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-check { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(233,69,96,0.35); }
+  .btn-check:hover { background: #d63a52; transform: translateY(-1px); }
+  .btn-outline { background: transparent; border: 1.5px solid #e9ecef; color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 12px; padding: 11px 15px; border-radius: 10px;
+    font-size: 0.9rem; font-weight: 600; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #e8f5e9; color: #1b5e20; border-left: 4px solid var(--success); }
+  .feedback.bad { background: #fdecea; color: #b71c1c; border-left: 4px solid var(--error); }
+  .feedback.warn { background: #fff8e1; color: #b26a00; border-left: 4px solid var(--accent2); }
+
+  /* FINAL RESULT */
+  .final-result {
+    background: linear-gradient(135deg, var(--primary), #16213e);
+    color: #fff; border-radius: var(--radius);
+    padding: 28px 30px; margin-top: 8px;
+    display: none; box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  }
+  .final-result.show { display: block; animation: pop 0.4s ease; }
+  @keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+  .final-result h2 { font-size: 1.4rem; margin-bottom: 6px; }
+  .final-result .sub { color: #b8c1ec; font-size: 0.95rem; margin-bottom: 20px; }
+  .final-stats {
+    display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .final-stat .val { font-size: 1.9rem; font-weight: 800; color: var(--accent2); line-height: 1.1; }
+  .final-stat .lbl { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8d99c4; }
+  .final-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .final-actions .btn { padding: 12px 22px; }
+  .btn-white { background: #fff; color: var(--primary); }
+  .btn-white:hover { background: #f1f3f5; }
+
+  /* NAV BETWEEN UNITS */
+  .unit-nav {
+    display: flex; justify-content: space-between; gap: 12px; margin-top: 24px;
+  }
+  .unit-nav a {
+    padding: 10px 18px; border-radius: 10px; border: 1.5px solid #e9ecef;
+    font-size: 0.88rem; font-weight: 600; color: var(--text); background: var(--card);
+    transition: all 0.2s;
+  }
+  .unit-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .unit-nav a.disabled { opacity: 0.4; pointer-events: none; }
+
+  footer {
+    text-align: center; padding: 30px 20px; color: var(--muted); font-size: 0.82rem;
+    border-top: 1px solid #e9ecef; margin-top: 40px;
+  }
+
+  @media (max-width: 860px) {
+    .nav-links { display: none; }
+    .match-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .user-chip .name, .user-chip .role { display: none; }
+    .task-card { padding: 20px; }
+    .unit-header h1 { font-size: 1.3rem; }
+    .input-row label { min-width: 100%; }
+    .final-stats { gap: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo"><span class="badge">A&amp;D</span>Art &amp; Design Interactive</a>
+    <div class="nav-links">
+      <a href="student-dashboard.html">Мой кабинет</a>
+      <a href="units.html" class="active">Юниты</a>
+      <a href="results.html">Результаты</a>
+      <a href="certificate.html">Сертификат</a>
+    </div>
+    <div class="nav-user">
+      <div class="user-chip">
+        <div class="user-avatar" id="userInitials">—</div>
+        <div>
+          <div class="name" id="userName">—</div>
+          <span class="role" id="userRole">Студент</span>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Выйти</button>
+    </div>
+  </div>
+</nav>
+
+<main id="mainContent">
+  <div class="breadcrumb">
+    <a href="student-dashboard.html">Мой кабинет</a> → <a href="units.html">Юниты</a> → <span id="crumbUnit">Юнит</span>
+  </div>
+
+  <header class="unit-header">
+    <div class="unit-number" id="unitNum">1</div>
+    <div>
+      <h1 id="unitTitle">Art</h1>
+      <div class="subtitle" id="unitSubtitle">—</div>
+    </div>
+    <div class="grade-badge" id="gradeBadge">Не пройден</div>
+  </header>
+
+  <!-- BANNER: ПРЕДЫДУЩИЙ РЕЗУЛЬТАТ -->
+  <div class="prev-result-banner" id="prevResultBanner">
+    <div>
+      <strong>Ранее пройден:</strong>
+      <span id="prevResultText">—</span>
+    </div>
+    <button onclick="retryUnit()">🔄 Пройти заново</button>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="unit-progress">
+    <div class="bar-head">
+      <span>Выполнено заданий: <strong id="tasksDone">0</strong> из <strong>3</strong></span>
+      <span>Балл за юнит: <strong id="unitScore">0%</strong></span>
+    </div>
+    <div class="bar"><div class="fill" id="unitFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- ============ TASK 1 ============ -->
+  <section class="task-card" id="task1" data-task="1">
+    <h2><span class="task-label">Task 1</span> <span id="task1Title">Reading</span>
+      <span class="task-status" id="status1">Не выполнено</span>
+    </h2>
+    <p class="task-instruction">Прочитайте текст и выберите правильный вариант ответа.</p>
+
+    <div class="reading-text" id="reading1"></div>
+    <p class="task-instruction" id="question1" style="font-style:italic;">Вопрос: ...</p>
+    <div class="options" id="options1"></div>
+    <div class="feedback" id="fb1"></div>
+  </section>
+
+  <!-- ============ TASK 2 ============ -->
+  <section class="task-card" id="task2" data-task="2">
+    <h2><span class="task-label">Task 2</span> Fill in the gaps
+      <span class="task-status" id="status2">Не выполнено</span>
+    </h2>
+    <p class="task-instruction">Впишите пропущенные слова (по-английски).</p>
+    <div class="input-group" id="inputs2"></div>
+    <div class="feedback" id="fb2"></div>
+  </section>
+
+  <!-- ============ TASK 3 ============ -->
+  <section class="task-card" id="task3" data-task="3">
+    <h2><span class="task-label">Task 3</span> Match the words with their definitions
+      <span class="task-status" id="status3">Не выполнено</span>
+    </h2>
+    <p class="task-instruction">Сопоставьте слово и определение.</p>
+    <div class="match-grid" id="match3">
+      <div class="match-col" id="matchWords"><h4>Words</h4></div>
+      <div class="match-col" id="matchDefs"><h4>Definitions</h4></div>
+    </div>
+    <div class="feedback" id="fb3"></div>
+  </section>
+
+  <!-- ============ FINAL RESULT ============ -->
+  <section class="final-result" id="finalResult">
+    <h2>🎉 Юнит завершён!</h2>
+    <p class="sub" id="finalSub">Ваша оценка за юнит выставлена и сохранена.</p>
+    <div class="final-stats">
+      <div class="final-stat"><div class="val" id="finalScore">0%</div><div class="lbl">Балл за юнит</div></div>
+      <div class="final-stat"><div class="val" id="finalCorrect">0 / 7</div><div class="lbl">Правильных ответов</div></div>
+      <div class="final-stat"><div class="val" id="finalGrade">—</div><div class="lbl">Оценка</div></div>
+    </div>
+    <div class="final-actions">
+      <button class="btn btn-white" onclick="retryUnit()">🔄 Пройти заново</button>
+      <a href="units.html" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.3);">К списку юнитов</a>
+    </div>
+  </section>
+
+  <!-- ============ BUTTONS ============ -->
+  <div class="btn-row" id="checkRow">
+    <button class="btn btn-check" onclick="checkAll()">✅ Завершить юнит и получить оценку</button>
+  </div>
+
+  <!-- ============ NAV BETWEEN UNITS ============ -->
+  <div class="unit-nav" id="unitNav">
+    <a href="#" id="prevUnit" class="disabled">← Предыдущий юнит</a>
+    <a href="units.html">Все юниты</a>
+    <a href="#" id="nextUnit" class="disabled">Следующий юнит →</a>
+  </div>
+</main>
+
+<footer>Career Paths: Art &amp; Design · Интерактивный практикум · Express Publishing</footer>
+
+<!-- ============ Скрипты ============ -->
+<script src="js/store.js"></script>
+<script src="js/auth-guard.js"></script>
+<script src="js/units-content.js"></script>
+<script>
+  // ============================================================
+  //  0. Защита страницы
+  // ============================================================
+  const session = Guard.protect('student');
+  if (!session) throw new Error('redirect');
+
+  // ============================================================
+  //  1. Читаем id из URL
+  // ============================================================
+  const urlId = Number(new URLSearchParams(location.search).get('id')) || 1;
+  const unit = (typeof UNIT_CONTENT !== 'undefined') ? UNIT_CONTENT[urlId] : null;
+
+  let unitNotFound = false;
+
+  if (!unit) {
+    unitNotFound = true;
+    document.getElementById('mainContent').innerHTML =
+      '<div style="padding:60px 20px;text-align:center;">' +
+      '<h2 style="color:#1a1a2e;">Юнит ' + urlId + ' не найден</h2>' +
+      '<p style="color:#6c757d;margin:12px 0;">Контент этого юнита ещё не добавлен или не загрузился <code>js/units-content.js</code>.</p>' +
+      '<a href="units.html" style="color:#e94560;font-weight:600;">← К списку юнитов</a>' +
+      '</div>';
+  }
+
+  const TOTAL_UNITS = Object.keys(UNIT_CONTENT || {}).length || 15;
+
+  // ============================================================
+  //  2. Состояние
+  // ============================================================
+  const taskState = unit ? {
+    1: { done: false, correct: 0, total: 1 },
+    2: { done: false, correct: 0, total: unit.task2.gaps.length },
+    3: { done: false, correct: 0, total: unit.task3.words.length }
+  } : null;
+
+  // Предыдущий результат (если есть)
+  const prevResult = unit ? Store.getUnitResult(session.email, unit.id) : null;
+
+  // ============================================================
+  //  3. Утилиты
+  // ============================================================
+  function gradeFromScore(score) {
+    if (score >= 90) return 5;
+    if (score >= 75) return 4;
+    if (score >= 50) return 3;
+    return 2;
+  }
+  function gradeClass(g) { return g ? 'g' + g : ''; }
+
+  // Fisher–Yates
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function validateTask3Data(u) {
+    if (!u || !u.task3) return;
+    const { words, definitions, answer } = u.task3;
+    if (words.length !== answer.length || words.length !== definitions.length) {
+      console.warn('[units-content] Unit ' + u.id + ': длины words/answer/definitions не совпадают', {
+        words: words.length, answer: answer.length, definitions: definitions.length
+      });
+      return;
+    }
+    answer.forEach((ans, i) => {
+      if (!definitions.find(d => d.value === ans)) {
+        console.warn('[units-content] Unit ' + u.id + ': answer[' + i + ']="' + ans +
+          '" не найден среди definitions', definitions.map(d => d.value));
+      }
+    });
+  }
+
+  // ============================================================
+  //  4. Шапка
+  // ============================================================
+  function renderUserChip() {
+    const fullName = session.fullName || session.email;
+    document.getElementById('userInitials').textContent = Store.initials(fullName);
+    document.getElementById('userName').textContent = fullName;
+    document.getElementById('userRole').textContent =
+      'Студент' + (session.group ? ' · ' + session.group : '');
+  }
+
+  function renderHeader() {
+    document.getElementById('unitNum').textContent = unit.id;
+    document.getElementById('unitTitle').textContent = unit.title;
+    document.getElementById('unitSubtitle').textContent = unit.subtitle || '';
+    document.getElementById('crumbUnit').textContent = 'Юнит ' + unit.id + ' · ' + unit.title;
+    document.title = unit.title + ' — Art & Design Interactive';
+
+    // Бейдж в шапке
+    const badge = document.getElementById('gradeBadge');
+    if (prevResult) {
+      badge.textContent = 'Оценка ' + prevResult.grade + ' · ' + prevResult.score + '%';
+      badge.className = 'grade-badge ' + gradeClass(prevResult.grade);
+    } else {
+      badge.textContent = 'Не пройден';
+      badge.className = 'grade-badge';
+    }
+  }
+
+  function renderPrevResultBanner() {
+    if (!prevResult) return;
+    const banner = document.getElementById('prevResultBanner');
+    const text = document.getElementById('prevResultText');
+    const when = new Date(prevResult.updatedAt).toLocaleDateString('ru-RU');
+    text.textContent =
+      `${prevResult.score}% (оценка ${prevResult.grade}) · попыток: ${prevResult.attempts} · ${when}` +
+      (prevResult.bestScore !== prevResult.score ? ` · лучший: ${prevResult.bestScore}%` : '');
+    banner.classList.add('show');
+  }
+
+  // ============================================================
+  //  5. Task 1
+  // ============================================================
+  function renderTask1() {
+    document.getElementById('reading1').innerHTML = unit.task1.reading;
+    document.getElementById('question1').textContent = 'Вопрос: ' + unit.task1.question;
+    document.getElementById('task1Title').textContent = unit.task1.title || 'Reading';
+
+    const optionsBox = document.getElementById('options1');
+    optionsBox.innerHTML = '';
+    unit.task1.options.forEach(opt => {
+      const div = document.createElement('div');
+      div.className = 'option';
+      div.dataset.value = opt.value;
+      div.innerHTML = `<span class="radio"></span> ${opt.value}) ${opt.text}`;
+      div.addEventListener('click', () => {
+        if (taskState[1].done) return;
+        optionsBox.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+        div.classList.add('selected');
+        const fb = document.getElementById('fb1');
+        fb.classList.remove('show', 'warn');
+      });
+      optionsBox.appendChild(div);
+    });
+  }
+
+  // ============================================================
+  //  6. Task 2
+  // ============================================================
+  function renderTask2() {
+    const wrap = document.getElementById('inputs2');
+    wrap.innerHTML = '';
+    unit.task2.gaps.forEach(gap => {
+      const row = document.createElement('div');
+      row.className = 'input-row';
+      row.innerHTML = `
+        <label>${gap.label}</label>
+        <input type="text" data-answer="${gap.answer}" placeholder="Введите слово...">
+      `;
+      wrap.appendChild(row);
+    });
+  }
+
+  // ============================================================
+  //  7. Task 3 (с перемешиванием определений)
+  // ============================================================
+  function renderTask3() {
+    const wordsCol = document.getElementById('matchWords');
+    const defsCol  = document.getElementById('matchDefs');
+
+    wordsCol.innerHTML = '<h4>Words</h4>';
+    unit.task3.words.forEach((word, i) => {
+      const div = document.createElement('div');
+      div.className = 'match-item';
+      div.innerHTML = `<span class="num">${i + 1}</span> ${word}`;
+      wordsCol.appendChild(div);
+    });
+
+    defsCol.innerHTML = '<h4>Definitions</h4>';
+    const shuffledDefs = shuffle(unit.task3.definitions);
+
+    unit.task3.answer.forEach(ans => {
+      const sel = document.createElement('select');
+      sel.dataset.answer = ans;
+      sel.innerHTML = '<option value="">— выберите —</option>' +
+        shuffledDefs.map(d =>
+          `<option value="${d.value}">${d.value}) ${d.text}</option>`
+        ).join('');
+      defsCol.appendChild(sel);
+    });
+  }
+
+  // ============================================================
+  //  8. Проверка
+  // ============================================================
+  function checkAll() {
+    if (!unit) return;
+
+    let totalCorrect = 0;
+    let totalQuestions = 0;
+
+    // Task 1
+    const sel = document.querySelector('#options1 .option.selected');
+    document.querySelectorAll('#options1 .option').forEach(o =>
+      o.classList.remove('correct', 'incorrect')
+    );
+    const fb1 = document.getElementById('fb1');
+    fb1.classList.remove('show', 'ok', 'bad', 'warn');
+    fb1.textContent = '';
+
+    let t1Correct = 0;
+    if (sel) {
+      if (sel.dataset.value === unit.task1.answer) {
+        sel.classList.add('correct');
+        t1Correct = 1;
+        fb1.textContent = '✅ Верно!';
+        fb1.classList.add('show', 'ok');
+      } else {
+        sel.classList.add('incorrect');
+        const correctEl = document.querySelector(`#options1 .option[data-value="${unit.task1.answer}"]`);
+        if (correctEl) correctEl.classList.add('correct');
+        fb1.textContent = '❌ Неверно. Правильный ответ подсвечен зелёным.';
+        fb1.classList.add('show', 'bad');
+      }
+    } else {
+      const correctEl = document.querySelector(`#options1 .option[data-value="${unit.task1.answer}"]`);
+      if (correctEl) correctEl.classList.add('correct');
+      fb1.textContent = 'Вы не выбрали вариант — правильный ответ подсвечен зелёным.';
+      fb1.classList.add('show', 'warn');
+    }
+    taskState[1] = { done: true, correct: t1Correct, total: 1 };
+    setTaskStatus(1, t1Correct, 1);
+    totalCorrect += t1Correct;
+    totalQuestions += 1;
+
+    // Task 2
+    const inputs = document.querySelectorAll('#inputs2 input');
+    let t2Correct = 0;
+    inputs.forEach(inp => {
+      inp.classList.remove('correct', 'incorrect');
+      if (inp.value.trim().toLowerCase() === inp.dataset.answer.toLowerCase()) {
+        inp.classList.add('correct');
+        t2Correct++;
+      } else {
+        inp.classList.add('incorrect');
+      }
+    });
+    const t2Total = unit.task2.gaps.length;
+    taskState[2] = { done: true, correct: t2Correct, total: t2Total };
+    setTaskStatus(2, t2Correct, t2Total);
+    totalCorrect += t2Correct;
+    totalQuestions += t2Total;
+
+    // Task 3
+    const selects = document.querySelectorAll('#matchDefs select');
+    let t3Correct = 0;
+    selects.forEach(s => {
+      s.classList.remove('correct', 'incorrect');
+      if (s.value === s.dataset.answer) {
+        s.classList.add('correct');
+        t3Correct++;
+      } else if (s.value !== '') {
+        s.classList.add('incorrect');
+      }
+    });
+    const t3Total = unit.task3.words.length;
+    taskState[3] = { done: true, correct: t3Correct, total: t3Total };
+    setTaskStatus(3, t3Correct, t3Total);
+    totalCorrect += t3Correct;
+    totalQuestions += t3Total;
+
+    // Итог
+    const score = Math.round((totalCorrect / totalQuestions) * 100);
+    const grade = gradeFromScore(score);
+
+    showFinalResult(totalCorrect, totalQuestions, score, grade);
+    updateProgress(totalCorrect, totalQuestions);
+    saveUnitResult(score, grade, totalCorrect, totalQuestions);
+  }
+
+  function setTaskStatus(taskNum, correct, total) {
+    const el = document.getElementById('status' + taskNum);
+    const card = document.getElementById('task' + taskNum);
+    el.classList.remove('ok', 'part');
+    if (correct === total) {
+      el.textContent = `✅ ${correct} / ${total}`;
+      el.classList.add('ok');
+      card.classList.add('done');
+    } else if (correct > 0) {
+      el.textContent = `⚠️ ${correct} / ${total}`;
+      el.classList.add('part');
+      card.classList.add('done');
+    } else {
+      el.textContent = `❌ 0 / ${total}`;
+      card.classList.add('done');
+    }
+  }
+
+  function updateProgress(correct, total) {
+    const pct = Math.round((correct / total) * 100);
+    document.getElementById('tasksDone').textContent = 3;
+    document.getElementById('unitScore').textContent = pct + '%';
+    document.getElementById('unitFill').style.width = pct + '%';
+  }
+
+  function showFinalResult(correct, total, score, grade) {
+    const box = document.getElementById('finalResult');
+    box.classList.add('show');
+    document.getElementById('finalScore').textContent = score + '%';
+    document.getElementById('finalCorrect').textContent = `${correct} / ${total}`;
+    document.getElementById('finalGrade').textContent = grade;
+    document.getElementById('finalSub').textContent =
+      `Оценка за юнит: ${grade}. Балл: ${score}%. Результат сохранён в вашем прогрессе.`;
+
+    const badge = document.getElementById('gradeBadge');
+    badge.textContent = 'Оценка ' + grade + ' · ' + score + '%';
+    badge.className = 'grade-badge ' + gradeClass(grade);
+
+    document.getElementById('checkRow').style.display = 'none';
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // ============================================================
+  //  9. Сохранение результата в Store
+  // ============================================================
+  function saveUnitResult(score, grade, correct, total) {
+    try {
+      Store.saveUnitResult(session.email, unit.id, {
+        score, grade, correct, total,
+        tasks: taskState
+      });
+      // Обновим баннер "предыдущий результат", чтобы при повторном заходе
+      // (без reload) было видно актуальные данные
+      const updated = Store.getUnitResult(session.email, unit.id);
+      if (updated) {
+        document.getElementById('prevResultText').textContent =
+          `${updated.score}% (оценка ${updated.grade}) · попыток: ${updated.attempts}`;
+        document.getElementById('prevResultBanner').classList.add('show');
+      }
+    } catch (e) {
+      console.error('[unit] Не удалось сохранить результат:', e);
+    }
+  }
+
+  // ============================================================
+  //  10. Действия
+  // ============================================================
+  function retryUnit() {
+    if (!confirm('Пройти юнит заново? Будет сохранена новая попытка, лучший результат сохранится.')) return;
+    location.reload();
+  }
+
+  function logout() {
+    if (confirm('Выйти из кабинета?')) {
+      Store.logout();
+      window.location.href = 'auth.html';
+    }
+  }
+
+  // ============================================================
+  //  11. Prev / Next
+  // ============================================================
+  function renderNav() {
+    const prev = document.getElementById('prevUnit');
+    const next = document.getElementById('nextUnit');
+    if (unit.id > 1) {
+      prev.classList.remove('disabled');
+      prev.href = `unit.html?id=${unit.id - 1}`;
+      prev.textContent = `← Юнит ${unit.id - 1}`;
+    }
+    if (unit.id < TOTAL_UNITS) {
+      next.classList.remove('disabled');
+      next.href = `unit.html?id=${unit.id + 1}`;
+      next.textContent = `Юнит ${unit.id + 1} →`;
+    }
+  }
+
+  // ============================================================
+  //  12. Старт
+  // ============================================================
+  if (!unitNotFound && unit) {
+    validateTask3Data(unit);
+    renderUserChip();
+    renderHeader();
+    renderPrevResultBanner();
+    renderTask1();
+    renderTask2();
+    renderTask3();
+    renderNav();
+  } else if (unitNotFound) {
+    // шапку всё равно заполним, чтобы страница не выглядела пустой
+    renderUserChip();
+  }
+</script>
+
+</body>
+</html>
