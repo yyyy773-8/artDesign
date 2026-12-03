@@ -60,12 +60,12 @@
   }
   .user-chip .role { color: #8d99c4; font-size: 0.72rem; display: block; line-height: 1.1; }
   .user-chip .name { font-weight: 600; line-height: 1.1; }
-  .btn-logout {
+  .btn-nav {
     background: transparent; border: 1.5px solid rgba(255,255,255,0.25);
     color: #fff; padding: 7px 14px; border-radius: 8px;
     font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
   }
-  .btn-logout:hover { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+  .btn-nav:hover { border-color: var(--accent); background: rgba(233,69,96,0.15); }
 
   main { max-width: 1100px; margin: 0 auto; padding: 30px 20px 60px; }
 
@@ -281,9 +281,8 @@
   <div class="nav-inner">
     <a href="index.html" class="nav-logo"><span class="badge">A&amp;D</span>Art &amp; Design Interactive</a>
     <div class="nav-links">
-      <a href="student-dashboard.html">Мой кабинет</a>
+      <a href="index.html">Главная</a>
       <a href="units.html">Юниты</a>
-      <a href="results.html">Результаты</a>
       <a href="certificate.html" class="active">Сертификат</a>
     </div>
     <div class="nav-user">
@@ -294,7 +293,7 @@
           <span class="role" id="userRole">Студент</span>
         </div>
       </div>
-      <button class="btn-logout" onclick="logout()">Выйти</button>
+      <button class="btn-nav" onclick="location.href='index.html'">На главную</button>
     </div>
   </div>
 </nav>
@@ -337,7 +336,7 @@
   <section class="cert-wrap" id="certWrap">
     <div class="cert-actions">
       <button class="btn-cert btn-print" onclick="window.print()">🖨 Печать / Сохранить PDF</button>
-      <a href="student-dashboard.html" class="btn-cert btn-back">← К кабинету</a>
+      <a href="index.html" class="btn-cert btn-back">← На главную</a>
     </div>
 
     <div class="certificate" id="certificate">
@@ -398,20 +397,24 @@
 
 <!-- ============ Скрипты ============ -->
 <script src="js/store.js"></script>
-<script src="js/auth-guard.js"></script>
 <script src="js/units-content.js"></script>
 <script>
   // ============================================================
-  //  0. Защита страницы
+  //  0. Профиль (ФИО + группа) — без авторизации
   // ============================================================
-  const session = Guard.protect('student');
-  if (!session) throw new Error('redirect');
+  const profile = (Store.getProfile && Store.getProfile()) || JSON.parse(localStorage.getItem('profile') || 'null');
+
+  if (!profile || !profile.fullName) {
+    location.replace('index.html');
+    throw new Error('no-profile');
+  }
 
   // ============================================================
   //  1. Считаем прогресс и средний балл
   // ============================================================
   const TOTAL_UNITS = Object.keys(UNIT_CONTENT).length; // 15
-  const userResults = Store.getUserResults(session.email);
+  const userKey = profile.fullName;
+  const userResults = (Store.getUserResults && Store.getUserResults(userKey)) || {};
 
   const unitResults = Object.values(UNIT_CONTENT).map(u => {
     const res = userResults[u.id];
@@ -433,31 +436,29 @@
     ? Math.round(scoredUnits.reduce((s, u) => s + u.score, 0) / scoredUnits.length)
     : 0;
 
-  // Средняя оценка по пройденным
   const grades = doneUnits.map(u => u.grade).filter(g => g > 0);
   const avgGrade = grades.length
     ? (grades.reduce((s, g) => s + g, 0) / grades.length).toFixed(1)
     : '—';
 
-  // Условия выдачи
-  const unlocked = true;
+  const unlocked = progress >= 50 || avg >= 75;
 
   // ============================================================
   //  2. Утилиты
   // ============================================================
-  function renderUser() {
-    const fullName = session.fullName || session.email;
-    document.getElementById('userInitials').textContent = Store.initials(fullName);
-    document.getElementById('userName').textContent = fullName;
-    document.getElementById('userRole').textContent =
-      'Студент' + (session.group ? ' · ' + session.group : '');
+  function initials(name) {
+    return String(name || '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(w => w[0].toUpperCase())
+      .join('');
   }
 
-  // Простой детерминированный хеш от email + год — для номера сертификата
-  function makeCertNumber(email) {
+  function makeCertNumber(seed) {
     const year = new Date().getFullYear();
     let h = 0;
-    const s = String(email || '').toLowerCase();
+    const s = String(seed || '').toLowerCase();
     for (let i = 0; i < s.length; i++) {
       h = ((h << 5) - h + s.charCodeAt(i)) | 0;
     }
@@ -469,6 +470,13 @@
     return new Date().toLocaleDateString('ru-RU', {
       day: '2-digit', month: 'long', year: 'numeric'
     });
+  }
+
+  function renderUser() {
+    document.getElementById('userInitials').textContent = initials(profile.fullName);
+    document.getElementById('userName').textContent = profile.fullName;
+    document.getElementById('userRole').textContent =
+      'Студент' + (profile.group ? ' · ' + profile.group : '');
   }
 
   // ============================================================
@@ -486,33 +494,21 @@
   //  4. Рендер сертификата
   // ============================================================
   function renderCertificate() {
-    const fullName = session.fullName || session.email;
-
-    document.getElementById('certName').textContent = fullName;
+    document.getElementById('certName').textContent = profile.fullName;
     document.getElementById('certGroup').textContent =
-      session.group ? 'Группа: ' + session.group : '';
+      profile.group ? 'Группа: ' + profile.group : '';
     document.getElementById('certGrade').textContent = avgGrade;
     document.getElementById('certAvg').textContent = avg + '%';
     document.getElementById('certDone').textContent = `${doneUnits.length} / ${TOTAL_UNITS}`;
     document.getElementById('certDate').textContent = todayRu();
-    document.getElementById('certNumber').textContent = makeCertNumber(session.email);
+    document.getElementById('certNumber').textContent = makeCertNumber(profile.fullName + '|' + (profile.group || ''));
 
     document.getElementById('lockedCard').style.display = 'none';
     document.getElementById('certWrap').classList.add('show');
   }
 
   // ============================================================
-  //  5. Действия
-  // ============================================================
-  function logout() {
-    if (confirm('Выйти из кабинета?')) {
-      Store.logout();
-      window.location.href = 'auth.html';
-    }
-  }
-
-  // ============================================================
-  //  6. Инициализация
+  //  5. Инициализация
   // ============================================================
   renderUser();
   if (unlocked) {
