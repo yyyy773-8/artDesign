@@ -60,12 +60,12 @@
   }
   .user-chip .role { color: #8d99c4; font-size: 0.72rem; display: block; line-height: 1.1; }
   .user-chip .name { font-weight: 600; line-height: 1.1; }
-  .btn-logout {
+  .btn-nav {
     background: transparent; border: 1.5px solid rgba(255,255,255,0.25);
     color: #fff; padding: 7px 14px; border-radius: 8px;
     font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
   }
-  .btn-logout:hover { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+  .btn-nav:hover { border-color: var(--accent); background: rgba(233,69,96,0.15); }
 
   main { max-width: 1200px; margin: 0 auto; padding: 30px 20px 60px; }
 
@@ -180,9 +180,8 @@
   <div class="nav-inner">
     <a href="index.html" class="nav-logo"><span class="badge">A&amp;D</span>Art &amp; Design Interactive</a>
     <div class="nav-links">
-      <a href="student-dashboard.html">Мой кабинет</a>
+      <a href="index.html">Главная</a>
       <a href="units.html" class="active">Юниты</a>
-      <a href="results.html">Результаты</a>
       <a href="certificate.html">Сертификат</a>
     </div>
     <div class="nav-user">
@@ -193,7 +192,7 @@
           <span class="role" id="userRole">Студент</span>
         </div>
       </div>
-      <button class="btn-logout" onclick="logout()">Выйти</button>
+      <button class="btn-nav" onclick="location.href='index.html'">На главную</button>
     </div>
   </div>
 </nav>
@@ -226,17 +225,21 @@
 
 <!-- ============ Скрипты ============ -->
 <script src="js/store.js"></script>
-<script src="js/auth-guard.js"></script>
 <script src="js/units-content.js"></script>
 <script>
   // ============================================================
-  //  Защита страницы: только авторизованный студент
+  //  Профиль пользователя (ФИО + группа) — без авторизации
   // ============================================================
-  const session = Guard.protect('student');
-  if (!session) throw new Error('redirect');
+  const profile = (Store.getProfile && Store.getProfile()) || JSON.parse(localStorage.getItem('profile') || 'null');
+
+  // Если профиль не заполнен — отправляем на главную
+  if (!profile || !profile.fullName) {
+    location.replace('index.html');
+    throw new Error('no-profile');
+  }
 
   // ============================================================
-  //  Дедлайны (локальная карта; можно вынести в UNIT_CONTENT позже)
+  //  Дедлайны
   // ============================================================
   const DEADLINES = {
     7:  '2026-12-05',
@@ -246,9 +249,10 @@
   };
 
   // ============================================================
-  //  Модель данных из Store
+  //  Результаты (привязаны к ФИО)
   // ============================================================
-  const userResults = Store.getUserResults(session.email);
+  const userKey = profile.fullName;
+  const userResults = (Store.getUserResults && Store.getUserResults(userKey)) || {};
 
   const units = Object.values(UNIT_CONTENT).map(u => {
     const res = userResults[u.id] || null;
@@ -282,16 +286,23 @@
     return { done: 'Пройден', progress: 'В процессе', new: 'Не начат', overdue: 'Просрочен' }[s] || s;
   }
   function gradeClass(g) { return g ? 'g' + g : ''; }
+  function initials(name) {
+    return String(name || '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(w => w[0].toUpperCase())
+      .join('');
+  }
 
   // ============================================================
-  //  Рендер: шапка (навбар)
+  //  Рендер: шапка
   // ============================================================
   function renderUser() {
-    const fullName = session.fullName || session.email;
-    document.getElementById('userInitials').textContent = Store.initials(fullName);
-    document.getElementById('userName').textContent = fullName;
+    document.getElementById('userInitials').textContent = initials(profile.fullName);
+    document.getElementById('userName').textContent = profile.fullName;
     document.getElementById('userRole').textContent =
-      'Студент' + (session.group ? ' · ' + session.group : '');
+      'Студент' + (profile.group ? ' · ' + profile.group : '');
   }
 
   // ============================================================
@@ -370,12 +381,6 @@
   // ============================================================
   function openUnit(id) {
     window.location.href = 'unit.html?id=' + id;
-  }
-  function logout() {
-    if (confirm('Выйти из кабинета?')) {
-      Store.logout();
-      window.location.href = 'auth.html';
-    }
   }
 
   // ============================================================
