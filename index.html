@@ -63,9 +63,7 @@
 
   main { flex: 1; max-width: 900px; margin: 0 auto; padding: 40px 20px 60px; width: 100%; }
 
-  .hero {
-    text-align: center; margin-bottom: 32px;
-  }
+  .hero { text-align: center; margin-bottom: 32px; }
   .hero h1 {
     font-size: 2rem; font-weight: 800; color: var(--primary);
     letter-spacing: -0.5px; margin-bottom: 8px;
@@ -106,22 +104,6 @@
   }
   .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(233,69,96,0.3); }
   .btn-primary:hover { background: #d63a52; transform: translateY(-1px); }
-  .btn-outline { background: transparent; border: 1.5px solid #e9ecef; color: var(--text); }
-  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
-
-  .welcome-back {
-    display: none; text-align: center; padding: 20px;
-  }
-  .welcome-back.show { display: block; }
-  .welcome-back .avatar-big {
-    width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px;
-    background: linear-gradient(135deg, #e94560, #f5a623);
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-weight: 800; font-size: 1.5rem;
-  }
-  .welcome-back h2 { font-size: 1.3rem; color: var(--primary); margin-bottom: 4px; }
-  .welcome-back .group { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
-  .welcome-back .actions { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 0 auto; }
 
   .features {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -169,8 +151,7 @@
     <p>Интерактивный практикум по учебнику Career Paths: Art &amp; Design. Представьтесь, чтобы начать обучение.</p>
   </div>
 
-  <!-- Форма знакомства (если профиля ещё нет) -->
-  <div class="card" id="introCard">
+  <div class="card">
     <h2>Давайте познакомимся 👋</h2>
     <p class="hint">Введите ФИО и группу — эти данные будут использоваться в прогрессе и сертификате.</p>
 
@@ -189,23 +170,11 @@
     </form>
   </div>
 
-  <!-- Приветствие (если профиль уже есть) -->
-  <div class="card welcome-back" id="welcomeBack">
-    <div class="avatar-big" id="wbInitials">—</div>
-    <h2>С возвращением, <span id="wbName">—</span>!</h2>
-    <div class="group" id="wbGroup">—</div>
-    <div class="actions">
-      <a href="units.html" class="btn btn-primary">Перейти к юнитам →</a>
-      <a href="student-dashboard.html" class="btn btn-outline">Мой кабинет</a>
-      <button class="btn btn-outline" id="btnReset">Сменить пользователя</button>
-    </div>
-  </div>
-
   <div class="features">
     <div class="feature"><div class="icon">📚</div><h3>15 юнитов</h3><p>Полный курс по учебнику</p></div>
     <div class="feature"><div class="icon">🎯</div><h3>Автопроверка</h3><p>Мгновенный результат</p></div>
     <div class="feature"><div class="icon">📊</div><h3>Прогресс</h3><p>История попыток и оценок</p></div>
-    <div class="feature"><div class="icon">🏆</div><h3>Сертификат</h3><p>По итогам курса</p></div>
+    <div class="feature"><div class="icon">🏆</div><h3>Сертификат</h3><p>После прохождения всех юнитов</p></div>
   </div>
 </main>
 
@@ -214,57 +183,13 @@
 <script src="js/store.js"></script>
 <script>
   // ============================================================
-  //  Профиль без авторизации: ФИО + группа
+  //  Если профиль уже есть — сразу на юниты
   // ============================================================
-  const PROFILE_KEY = 'profile';
-
-  function getProfile() {
-    try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); }
-    catch { return null; }
-  }
-  function saveProfile(p) {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
-  }
-  function clearProfile() {
-    localStorage.removeItem(PROFILE_KEY);
-  }
-  function initials(name) {
-    return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2)
-      .map(w => w[0].toUpperCase()).join('');
+  const existing = Store.getProfile();
+  if (existing && existing.fullName) {
+    location.replace('units.html');
   }
 
-  const introCard = document.getElementById('introCard');
-  const welcomeBack = document.getElementById('welcomeBack');
-  const navUser = document.getElementById('navUser');
-
-  function renderProfileState() {
-    const p = getProfile();
-    if (p && p.fullName) {
-      introCard.style.display = 'none';
-      welcomeBack.classList.add('show');
-      document.getElementById('wbInitials').textContent = initials(p.fullName);
-      document.getElementById('wbName').textContent = p.fullName.split(' ')[0] || p.fullName;
-      document.getElementById('wbGroup').textContent = p.group ? 'Группа: ' + p.group : '';
-
-      navUser.innerHTML = `
-        <div class="user-chip">
-          <div class="user-avatar">${initials(p.fullName)}</div>
-          <div>
-            <div class="name">${p.fullName}</div>
-            <span class="role">${p.group || 'Студент'}</span>
-          </div>
-        </div>
-      `;
-    } else {
-      introCard.style.display = '';
-      welcomeBack.classList.remove('show');
-      navUser.innerHTML = '';
-    }
-  }
-
-  // ============================================================
-  //  Валидация и сохранение
-  // ============================================================
   const form = document.getElementById('introForm');
   const fullNameInput = document.getElementById('fullName');
   const groupInput = document.getElementById('group');
@@ -280,33 +205,29 @@
     const group = groupInput.value.trim();
 
     let ok = true;
-    if (fullName.length < 3) { showError(fullNameInput, document.getElementById('fullNameErr'), true); ok = false; }
-    else showError(fullNameInput, document.getElementById('fullNameErr'), false);
+    if (fullName.length < 3) {
+      showError(fullNameInput, document.getElementById('fullNameErr'), true);
+      ok = false;
+    } else {
+      showError(fullNameInput, document.getElementById('fullNameErr'), false);
+    }
 
-    if (!group) { showError(groupInput, document.getElementById('groupErr'), true); ok = false; }
-    else showError(groupInput, document.getElementById('groupErr'), false);
+    if (!group) {
+      showError(groupInput, document.getElementById('groupErr'), true);
+      ok = false;
+    } else {
+      showError(groupInput, document.getElementById('groupErr'), false);
+    }
 
     if (!ok) return;
 
-    saveProfile({ fullName, group });
-    renderProfileState();
+    Store.setProfile({ fullName, group });
+    location.href = 'units.html';
   });
 
   [fullNameInput, groupInput].forEach(inp => {
-    inp.addEventListener('input', () => {
-      inp.classList.remove('error');
-    });
+    inp.addEventListener('input', () => inp.classList.remove('error'));
   });
-
-  document.getElementById('btnReset').addEventListener('click', () => {
-    if (confirm('Сменить пользователя? Текущий профиль будет удалён с этого устройства.')) {
-      clearProfile();
-      form.reset();
-      renderProfileState();
-    }
-  });
-
-  renderProfileState();
 </script>
 
 </body>
