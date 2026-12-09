@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Paths: Art & Design - Юниты</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="units-page">
+
+    <!-- Шапка -->
+    <header class="main-header">
+        <div class="logo">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <span>Art & Design Course</span>
+        </div>
+        <div class="user-info">
+            <span id="user-display-name">Студент</span>
+            <!-- Заменили ссылку на кнопку -->
+            <button id="logout-btn" class="btn-logout" style="background: none; border: 1px solid rgba(255,255,255,0.4); cursor: pointer; font-family: inherit; color: inherit;">Выйти</button>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="units-container">
+        
+        <!-- Блок с общим прогрессом -->
+        <div class="progress-card">
+            <div class="progress-header">
+                <h2>Общий прогресс по курсу</h2>
+                <span id="total-percent-text" class="percent-text">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="total-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- Блок с правилами -->
+        <div class="info-rules-card">
+            <h3>Как тут всё устроено</h3>
+            <div class="rules-grid">
+                
+                <div class="rule-item">
+                    <div class="rule-icon">🎯</div>
+                    <div class="rule-content">
+                        <h4>Оценки</h4>
+                        <p>Считаем всё честно, по процентам правильных ответов:</p>
+                        <ul class="mark-list">
+                            <li><span class="mark-badge mark-5">5</span> — от 95% до 100%</li>
+                            <li><span class="mark-badge mark-4">4</span> — от 75% до 94%</li>
+                            <li><span class="mark-badge mark-3">3</span> — от 50% до 74%</li>
+                            <li><span class="mark-badge mark-2">2</span> — меньше 50%</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="rule-item">
+                    <div class="rule-icon">🔄</div>
+                    <div class="rule-content">
+                        <h4>Попытки</h4>
+                        <p>Если не вышло с первого раза — не страшно. На каждый юнит дается <strong>3 попытки</strong> После третьей оценка сохраняется.</p>
+                    </div>
+                </div>
+
+                <div class="rule-item">
+                    <div class="rule-icon">🎓</div>
+                    <div class="rule-content">
+                        <h4>Сертификат</h4>
+                        <p>Чтобы получить <a href="#" id="open-cert-modal" style="color: var(--primary-color); font-weight: 700; text-decoration: underline; cursor: pointer;">сертификат</a>, нужно пройти все 15 юнитов на <strong>4 или 5</strong> (то есть от 75%). </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Заголовок книги -->
+        <h2 class="section-title">Book 1: Career Paths: Art & Design</h2>
+        
+        <!-- Сетка с юнитами -->
+        <div class="units-grid" id="units-grid">
+            <!-- Карточки юнитов будут генерироваться через JS -->
+        </div>
+
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО (ОБРАЗЕЦ СЕРТИФИКАТА) -->
+    <div id="cert-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" id="close-cert-modal">&times;</span>
+            
+            <!-- Сам образец -->
+            <div class="cert-preview" id="preview-cert">
+                <div class="cert-border">
+                    <div class="cert-inner">
+                        <div class="cert-logo">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#c95d3b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                            </svg>
+                        </div>
+                        
+                        <h1 class="cert-title">Certificate</h1>
+                        <p class="cert-subtitle">This is to certify that</p>
+                        
+                        <!-- СТАТИЧНЫЕ ДАННЫЕ (без id, чтобы JS не трогал) -->
+                        <div class="cert-name">Иванов Иван</div>
+                        <div class="cert-group">Группа: ИС-21</div>
+                        
+                        <p class="cert-text">has successfully completed the course</p>
+                        <h2 class="cert-course">Career Paths: Art & Design</h2>
+                        
+                        <!-- Блок со средней оценкой и датой/временем -->
+                        <div class="cert-stats">
+                            <div class="stat-item">
+                                <span>Средняя оценка</span>
+                                <strong>5.0</strong>
+                            </div>
+                            <div class="stat-item">
+                                <span>Дата и время</span>
+                                <strong>01.01.2026 12:00</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="cert-footer">
+                            <div class="cert-signature">
+                                <div class="signature-line"></div>
+                                <span>Instructor Signature</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="preview-note">* Это предварительный просмотр. Финальный сертификат с вашими данными вы сможете скачать после прохождения всех юнитов на оценку 4 и 5.</p>
+        </div>
+    </div>
+
+    <!-- Подключаем контент и логику -->
+    <script src="js/units-content.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

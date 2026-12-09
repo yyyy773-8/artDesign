@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сертификат об окончании курса</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <!-- Библиотека для скачивания картинки -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="cert-page">
+
+    <div class="cert-actions no-print">
+        <a href="units.html" class="btn btn-outline" style="color: #333; border-color: #ccc; text-decoration: none; padding: 10px 20px;">
+            ← Вернуться к курсу
+        </a>
+        <button id="download-btn" class="btn btn-primary" style="width: auto; padding: 10px 20px;">
+            📥 Скачать сертификат (PNG)
+        </button>
+    </div>
+
+    <!-- Сам сертификат -->
+    <div class="certificate-wrapper" id="certificate">
+        <div class="cert-border">
+            <div class="cert-inner">
+                <div class="cert-logo">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#c95d3b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                
+                <h1 class="cert-title">Certificate of Completion</h1>
+                <p class="cert-subtitle">This is to certify that</p>
+                
+                <div class="cert-name" id="cert-student-name">Иван Иванов</div>
+                <div class="cert-group" id="cert-student-group">Группа: ИС-21</div>
+                
+                <p class="cert-text">has successfully completed the course</p>
+                <h2 class="cert-course">Career Paths: Art & Design (Book 1)</h2>
+                
+                <!-- Блок со средней оценкой, процентом и датой -->
+                <div class="cert-stats">
+                    <div class="stat-item">
+                        <span>Average Mark</span>
+                        <strong id="cert-avg-mark">5.0</strong>
+                    </div>
+                    <div class="stat-item">
+                        <span>Average Score</span>
+                        <strong id="cert-avg-percent">100%</strong>
+                    </div>
+                    <div class="stat-item">
+                        <span>Date</span>
+                        <strong id="cert-date">01.01.2026</strong>
+                    </div>
+                </div>
+                
+                <div class="cert-footer">
+                    <div class="cert-signature">
+                        <div class="signature-line"></div>
+                        <span>Instructor Signature</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/certificate.js"></script>
+</body>
+</html>

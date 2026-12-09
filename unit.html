@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прохождение юнита</title>
+        <!-- Подключаем красивые шрифты -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="unit-page">
+
+    <!-- Шапка -->
+    <header class="main-header">
+        <div class="logo">
+            <a href="units.html" class="back-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                К списку юнитов
+            </a>
+        </div>
+        <div class="user-info">
+            <span id="user-display-name">Студент</span>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="unit-container">
+        <div class="unit-header">
+            <span class="unit-badge" id="unit-id-badge">Юнит 1</span>
+            <h1 id="unit-title">Загрузка...</h1>
+            <p id="unit-subtitle" class="subtitle">...</p>
+        </div>
+
+        <div id="test-container">
+            <!-- Задания будут генерироваться здесь через JS -->
+        </div>
+
+        <div class="unit-footer">
+            <button id="finish-btn" class="btn btn-primary" style="display: none;">Завершить юнит</button>
+        </div>
+    </main>
+
+    <!-- Скрипты -->
+    <script src="js/units-content.js"></script>
+    <script src="js/unit-logic.js"></script>
+</body>
+</html>
