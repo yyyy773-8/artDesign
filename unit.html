@@ -109,6 +109,20 @@
   }
   .task-input:focus { outline: none; border-color: var(--accent); background: #fff; }
 
+  .defs-list {
+    margin: 0 0 12px 20px; font-size: 0.92rem;
+  }
+  .match-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .match-row .word { flex: 1; }
+  .match-row select {
+    max-width: 110px; padding: 8px 10px;
+    border: 2px solid #e9ecef; border-radius: 9px;
+    font-family: inherit; font-size: 0.9rem; background: #fafbfc;
+  }
+  .match-row select:focus { outline: none; border-color: var(--accent); background: #fff; }
+
   .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
   .btn {
     padding: 11px 24px; border: none; border-radius: 10px;
@@ -149,6 +163,7 @@
     <div class="nav-links">
       <a href="index.html">Главная</a>
       <a href="units.html" class="active">Юниты</a>
+      <a href="results.html">Результаты</a>
       <a href="certificate.html">Сертификат</a>
     </div>
     <div class="nav-user">
@@ -170,14 +185,16 @@
 <footer>Career Paths: Art &amp; Design · Интерактивный практикум · Express Publishing</footer>
 
 <script src="js/store.js"></script>
-<script src="js/auth-guard.js"></script>
 <script src="js/units-content.js"></script>
 <script>
   // ============================================================
-  //  0. Защита страницы (единый механизм)
+  //  0. Профиль (без авторизации)
   // ============================================================
-  const session = Guard.protect('student');
-  if (!session) throw new Error('redirect');
+  const profile = Store.getProfile();
+  if (!profile || !profile.fullName) {
+    location.replace('index.html');
+    throw new Error('no-profile');
+  }
 
   // ============================================================
   //  1. Утилиты
@@ -189,11 +206,10 @@
   }
 
   function renderUser() {
-    const fullName = session.fullName || session.email;
-    document.getElementById('userInitials').textContent = initials(fullName);
-    document.getElementById('userName').textContent = fullName;
+    document.getElementById('userInitials').textContent = initials(profile.fullName);
+    document.getElementById('userName').textContent = profile.fullName;
     document.getElementById('userRole').textContent =
-      'Студент' + (session.group ? ' · ' + session.group : '');
+      'Студент' + (profile.group ? ' · ' + profile.group : '');
   }
 
   function getUnitId() {
@@ -202,74 +218,11 @@
   }
 
   // ============================================================
-  //  2. Нормализация заданий: поддержка разных полей и типов
-  // ============================================================
-  function getRawTasks(unit) {
-    if (!unit) return [];
-    const candidates = ['tasks', 'questions', 'exercises', 'items', 'quiz'];
-    for (const key of candidates) {
-      if (Array.isArray(unit[key]) && unit[key].length) return unit[key];
-    }
-    // если tasks — объект, а не массив
-    if (unit.tasks && typeof unit.tasks === 'object') {
-      return Object.values(unit.tasks);
-    }
-    return [];
-  }
-
-  function normalizeType(t) {
-    const type = String(t.type || t.kind || '').toLowerCase();
-    if (['choice', 'single', 'radio', 'multiple-choice', 'mcq'].includes(type)) return 'choice';
-    if (['text', 'input', 'open', 'short-answer', 'short'].includes(type)) return 'text';
-    // эвристика: есть options — значит choice
-    if (Array.isArray(t.options) && t.options.length) return 'choice';
-    return 'text';
-  }
-
-  function normalizeAnswer(t, type) {
-    // для choice ответ может быть индексом, строкой-вариантом или буквой
-    if (type === 'choice') {
-      const raw = t.answer ?? t.correct ?? t.correctIndex ?? t.right;
-      if (typeof raw === 'number') return raw;
-      if (typeof raw === 'string') {
-        const opts = t.options || [];
-        // если строка совпадает с вариантом
-        const idx = opts.findIndex(o => String(o).trim().toLowerCase() === raw.trim().toLowerCase());
-        if (idx >= 0) return idx;
-        // если буква A/B/C/D
-        const letter = raw.trim().toUpperCase();
-        if (/^[A-Z]$/.test(letter)) return letter.charCodeAt(0) - 65;
-        // если число в строке
-        const n = parseInt(raw, 10);
-        if (Number.isFinite(n)) return n;
-      }
-      return -1;
-    }
-    // text
-    const raw = t.answer ?? t.correct ?? t.right ?? '';
-    return String(raw).trim();
-  }
-
-  function normalizeTask(t, i) {
-    const type = normalizeType(t);
-    return {
-      index: i,
-      type,
-      question: t.question || t.q || t.text || t.prompt || `Задание ${i + 1}`,
-      options: type === 'choice' ? (t.options || t.choices || []).map(String) : [],
-      answer: normalizeAnswer(t, type),
-      raw: t
-    };
-  }
-
-  // ============================================================
-  //  3. Рендер юнита
+  //  2. Рендер юнита (task1 / task2 / task3)
   // ============================================================
   const unitId = getUnitId();
   const unit = unitId ? UNIT_CONTENT[unitId] : null;
   const app = document.getElementById('app');
-
-  let normalizedTasks = [];
 
   function renderNotFound() {
     app.innerHTML = `
@@ -281,40 +234,71 @@
     `;
   }
 
-  function renderTask(t) {
-    if (t.type === 'choice') {
-      const opts = t.options.map((o, j) => `
-        <label class="option" data-idx="${j}">
-          <input type="radio" name="task_${t.index}" value="${j}">
-          <span>${o}</span>
-        </label>
-      `).join('');
-      return `
-        <div class="task" data-task="${t.index}">
-          <h3>Задание ${t.index + 1}</h3>
-          <div class="q">${t.question}</div>
-          <div class="options">${opts}</div>
-        </div>
-      `;
-    }
+  // --- task1: чтение + вопрос с вариантами ---
+  function renderTask1(t) {
+    if (!t) return '';
+    const opts = (t.options || []).map(o => `
+      <label class="option" data-val="${o.value}">
+        <input type="radio" name="task1" value="${o.value}">
+        <span><strong>${o.value}.</strong> ${o.text}</span>
+      </label>
+    `).join('');
     return `
-      <div class="task" data-task="${t.index}">
-        <h3>Задание ${t.index + 1}</h3>
-        <div class="q">${t.question}</div>
-        <input type="text" class="task-input" name="task_${t.index}" placeholder="Ваш ответ">
+      <div class="task" data-task="1">
+        <h3>Задание 1. ${t.title || 'Reading'}</h3>
+        <div class="q">${t.reading || ''}</div>
+        <div class="q" style="font-weight:600;margin-top:10px;">${t.question || ''}</div>
+        <div class="options">${opts}</div>
+      </div>
+    `;
+  }
+
+  // --- task2: пропуски ---
+  function renderTask2(t) {
+    if (!t || !Array.isArray(t.gaps)) return '';
+    const rows = t.gaps.map((g, i) => `
+      <div style="margin-bottom:10px;">
+        <div class="q" style="margin-bottom:6px;">${g.label}</div>
+        <input type="text" class="task-input" name="gap_${i}" placeholder="Ваш ответ">
+      </div>
+    `).join('');
+    return `
+      <div class="task" data-task="2">
+        <h3>Задание 2. Заполните пропуски</h3>
+        ${rows}
+      </div>
+    `;
+  }
+
+  // --- task3: сопоставление слов и определений ---
+  function renderTask3(t) {
+    if (!t || !Array.isArray(t.words)) return '';
+    const defs = (t.definitions || []).map(d => `
+      <li><strong>${d.value}.</strong> ${d.text}</li>
+    `).join('');
+    const rows = t.words.map((w, i) => `
+      <div class="match-row">
+        <div class="word"><strong>${i + 1}.</strong> ${w}</div>
+        <select name="match_${i}">
+          <option value="">—</option>
+          ${(t.definitions || []).map(d => `<option value="${d.value}">${d.value}</option>`).join('')}
+        </select>
+      </div>
+    `).join('');
+    return `
+      <div class="task" data-task="3">
+        <h3>Задание 3. Сопоставьте слово и определение</h3>
+        <ul class="defs-list">${defs}</ul>
+        ${rows}
       </div>
     `;
   }
 
   function renderUnit() {
-    const rawTasks = getRawTasks(unit);
-    normalizedTasks = rawTasks.map(normalizeTask);
-
-    const tasksHtml = normalizedTasks.length
-      ? normalizedTasks.map(renderTask).join('')
-      : `<div class="task"><div class="q" style="color:var(--muted);">
-           В этом юните пока нет заданий. Проверьте содержимое <code>js/units-content.js</code>.
-         </div></div>`;
+    const html =
+      renderTask1(unit.task1) +
+      renderTask2(unit.task2) +
+      renderTask3(unit.task3);
 
     app.innerHTML = `
       <div class="unit-head">
@@ -330,7 +314,7 @@
         <p style="margin-bottom:14px;color:var(--muted);font-size:0.9rem;">
           Ответьте на все задания и нажмите «Проверить». Оценка выставляется за юнит целиком.
         </p>
-        <form id="unitForm">${tasksHtml}</form>
+        <form id="unitForm">${html}</form>
 
         <div class="actions">
           <button type="button" class="btn btn-primary" id="checkBtn">Проверить</button>
@@ -360,76 +344,69 @@
   }
 
   // ============================================================
-  //  4. Проверка ответов
+  //  3. Проверка ответов
   // ============================================================
   function checkAnswers() {
-    if (!normalizedTasks.length) {
+    let correct = 0;
+    let total = 0;
+
+    // task1
+    if (unit.task1) {
+      total += 1;
+      const sel = document.querySelector('input[name="task1"]:checked');
+      const chosen = sel ? sel.value : '';
+      const right = String(unit.task1.answer || '').trim().toUpperCase();
+      document.querySelectorAll('.task[data-task="1"] .option').forEach(opt => {
+        opt.classList.remove('correct', 'wrong');
+        const val = opt.dataset.val;
+        if (val === right) opt.classList.add('correct');
+        if (val === chosen && chosen !== right) opt.classList.add('wrong');
+      });
+      if (chosen === right) correct++;
+    }
+
+    // task2
+    if (unit.task2 && Array.isArray(unit.task2.gaps)) {
+      unit.task2.gaps.forEach((g, i) => {
+        total += 1;
+        const inp = document.querySelector(`input[name="gap_${i}"]`);
+        if (!inp) return;
+        const val = (inp.value || '').trim().toLowerCase();
+        const right = String(g.answer || '').trim().toLowerCase();
+        inp.style.borderColor = val === right ? 'var(--success)' : 'var(--error)';
+        if (val === right) correct++;
+      });
+    }
+
+    // task3
+    if (unit.task3 && Array.isArray(unit.task3.words)) {
+      unit.task3.words.forEach((w, i) => {
+        total += 1;
+        const sel = document.querySelector(`select[name="match_${i}"]`);
+        if (!sel) return;
+        const val = (sel.value || '').trim().toUpperCase();
+        const right = String(unit.task3.answer[i] || '').trim().toUpperCase();
+        sel.style.borderColor = val === right ? 'var(--success)' : 'var(--error)';
+        if (val === right) correct++;
+      });
+    }
+
+    if (!total) {
       alert('В этом юните нет заданий. Проверьте js/units-content.js');
       return;
     }
 
-    let correct = 0;
-    const total = normalizedTasks.length;
-
-    normalizedTasks.forEach(t => {
-      const taskEl = document.querySelector(`.task[data-task="${t.index}"]`);
-      if (!taskEl) return;
-
-      if (t.type === 'choice') {
-        const selected = taskEl.querySelector(`input[name="task_${t.index}"]:checked`);
-        const chosen = selected ? parseInt(selected.value, 10) : -1;
-        const right = t.answer;
-
-        taskEl.querySelectorAll('.option').forEach((opt, j) => {
-          opt.classList.remove('correct', 'wrong');
-          if (j === right) opt.classList.add('correct');
-          if (j === chosen && chosen !== right) opt.classList.add('wrong');
-        });
-        if (chosen === right) correct++;
-      } else {
-        const inp = taskEl.querySelector('.task-input');
-        const val = (inp.value || '').trim().toLowerCase();
-        const right = String(t.answer || '').trim().toLowerCase();
-        inp.style.borderColor = val === right ? 'var(--success)' : 'var(--error)';
-        if (val === right) correct++;
-      }
-    });
-
-    const percent = total ? Math.round((correct / total) * 100) : 0;
+    const percent = Math.round((correct / total) * 100);
     const grade = percent >= 90 ? 5 : percent >= 75 ? 4 : percent >= 50 ? 3 : 2;
 
-    const box = document.getElementById('resultBox');
     document.getElementById('resultScore').textContent = percent + '%';
     document.getElementById('resultLabel').textContent =
       `Правильно ${correct} из ${total}. Оценка: ${grade}`;
-    box.classList.add('show');
+    document.getElementById('resultBox').classList.add('show');
 
-    // ==== СОХРАНЕНИЕ: единый ключ = session.email, с историей ====
+    // Сохранение: ключ = ФИО, с историей
     try {
-      if (Store.setUserResult) {
-        Store.setUserResult(session.email, unit.id, {
-          score: percent,
-          grade,
-          bestScore: percent,
-          updatedAt: new Date().toISOString()
-        });
-      } else {
-        // fallback
-        const key = 'results_' + session.email;
-        const all = JSON.parse(localStorage.getItem(key) || '{}');
-        const prev = all[unit.id] || { attempts: 0, bestScore: 0, history: [] };
-        const history = Array.isArray(prev.history) ? prev.history : [];
-        history.push({ score: percent, grade, date: new Date().toISOString() });
-        all[unit.id] = {
-          score: percent,
-          grade,
-          bestScore: Math.max(prev.bestScore || 0, percent),
-          attempts: (prev.attempts || 0) + 1,
-          updatedAt: new Date().toISOString(),
-          history
-        };
-        localStorage.setItem(key, JSON.stringify(all));
-      }
+      Store.setUserResult(profile.fullName, unit.id, { score: percent, grade });
     } catch (e) {
       console.warn('Не удалось сохранить результат:', e);
     }
@@ -438,7 +415,7 @@
   }
 
   // ============================================================
-  //  5. Инициализация
+  //  4. Инициализация
   // ============================================================
   renderUser();
   if (unit) renderUnit(); else renderNotFound();
