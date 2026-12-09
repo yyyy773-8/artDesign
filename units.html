@@ -25,7 +25,6 @@
   }
   a { color: inherit; text-decoration: none; }
 
-  /* NAVBAR */
   .navbar {
     position: sticky; top: 0; z-index: 100;
     background: rgba(26, 26, 46, 0.97); backdrop-filter: blur(8px);
@@ -73,7 +72,6 @@
   .page-head h1 { font-size: 1.7rem; font-weight: 800; color: var(--primary); letter-spacing: -0.4px; }
   .page-head p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
 
-  /* SUMMARY */
   .summary {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 14px; margin-bottom: 26px;
@@ -88,7 +86,6 @@
   .summary-card .val { font-size: 1.4rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
   .summary-card .lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
 
-  /* FILTERS */
   .filters {
     display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;
   }
@@ -101,7 +98,6 @@
   .filter-btn:hover { border-color: #c5cae9; }
   .filter-btn.active { border-color: var(--accent); background: #fff5f7; color: var(--accent); }
 
-  /* UNITS GRID */
   .units-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 18px;
@@ -192,7 +188,7 @@
           <span class="role" id="userRole">Студент</span>
         </div>
       </div>
-      <button class="btn-nav" onclick="location.href='index.html'">На главную</button>
+      <button class="btn-nav" onclick="location.href='student-dashboard.html'">В кабинет</button>
     </div>
   </div>
 </nav>
@@ -223,23 +219,18 @@
 
 <footer>Career Paths: Art &amp; Design · Интерактивный практикум · Express Publishing</footer>
 
-<!-- ============ Скрипты ============ -->
 <script src="js/store.js"></script>
+<script src="js/auth-guard.js"></script>
 <script src="js/units-content.js"></script>
 <script>
   // ============================================================
-  //  Профиль пользователя (ФИО + группа) — без авторизации
+  //  0. Защита страницы (единый механизм)
   // ============================================================
-  const profile = (Store.getProfile && Store.getProfile()) || JSON.parse(localStorage.getItem('profile') || 'null');
-
-  // Если профиль не заполнен — отправляем на главную
-  if (!profile || !profile.fullName) {
-    location.replace('index.html');
-    throw new Error('no-profile');
-  }
+  const session = Guard.protect('student');
+  if (!session) throw new Error('redirect');
 
   // ============================================================
-  //  Дедлайны
+  //  1. Дедлайны
   // ============================================================
   const DEADLINES = {
     7:  '2026-12-05',
@@ -249,10 +240,9 @@
   };
 
   // ============================================================
-  //  Результаты (привязаны к ФИО)
+  //  2. Результаты — по email (единый ключ)
   // ============================================================
-  const userKey = profile.fullName;
-  const userResults = (Store.getUserResults && Store.getUserResults(userKey)) || {};
+  const userResults = Store.getUserResults(session.email);
 
   const units = Object.values(UNIT_CONTENT).map(u => {
     const res = userResults[u.id] || null;
@@ -273,7 +263,7 @@
   });
 
   // ============================================================
-  //  Утилиты
+  //  3. Утилиты
   // ============================================================
   function formatDate(iso) {
     if (!iso) return '';
@@ -288,25 +278,23 @@
   function gradeClass(g) { return g ? 'g' + g : ''; }
   function initials(name) {
     return String(name || '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(w => w[0].toUpperCase())
-      .join('');
+      .split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(w => w[0].toUpperCase()).join('');
   }
 
   // ============================================================
-  //  Рендер: шапка
+  //  4. Шапка
   // ============================================================
   function renderUser() {
-    document.getElementById('userInitials').textContent = initials(profile.fullName);
-    document.getElementById('userName').textContent = profile.fullName;
+    const fullName = session.fullName || session.email;
+    document.getElementById('userInitials').textContent = initials(fullName);
+    document.getElementById('userName').textContent = fullName;
     document.getElementById('userRole').textContent =
-      'Студент' + (profile.group ? ' · ' + profile.group : '');
+      'Студент' + (session.group ? ' · ' + session.group : '');
   }
 
   // ============================================================
-  //  Рендер: сводка
+  //  5. Сводка
   // ============================================================
   function renderSummary() {
     const done = units.filter(u => u.status === 'done');
@@ -326,7 +314,7 @@
   }
 
   // ============================================================
-  //  Рендер: карточки юнитов + фильтры
+  //  6. Карточки + фильтры
   // ============================================================
   let currentFilter = 'all';
 
@@ -376,15 +364,12 @@
     });
   }
 
-  // ============================================================
-  //  Действия
-  // ============================================================
   function openUnit(id) {
     window.location.href = 'unit.html?id=' + id;
   }
 
   // ============================================================
-  //  Инициализация
+  //  7. Инициализация
   // ============================================================
   renderUser();
   renderSummary();
