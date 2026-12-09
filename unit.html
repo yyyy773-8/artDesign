@@ -25,7 +25,6 @@
   }
   a { color: inherit; text-decoration: none; }
 
-  /* NAVBAR */
   .navbar {
     position: sticky; top: 0; z-index: 100;
     background: rgba(26, 26, 46, 0.97); backdrop-filter: blur(8px);
@@ -171,17 +170,14 @@
 <footer>Career Paths: Art &amp; Design · Интерактивный практикум · Express Publishing</footer>
 
 <script src="js/store.js"></script>
+<script src="js/auth-guard.js"></script>
 <script src="js/units-content.js"></script>
 <script>
   // ============================================================
-  //  0. Профиль (ФИО + группа) — без авторизации
+  //  0. Защита страницы (единый механизм)
   // ============================================================
-  const profile = (Store.getProfile && Store.getProfile()) || JSON.parse(localStorage.getItem('profile') || 'null');
-
-  if (!profile || !profile.fullName) {
-    location.replace('index.html');
-    throw new Error('no-profile');
-  }
+  const session = Guard.protect('student');
+  if (!session) throw new Error('redirect');
 
   // ============================================================
   //  1. Утилиты
@@ -193,10 +189,11 @@
   }
 
   function renderUser() {
-    document.getElementById('userInitials').textContent = initials(profile.fullName);
-    document.getElementById('userName').textContent = profile.fullName;
+    const fullName = session.fullName || session.email;
+    document.getElementById('userInitials').textContent = initials(fullName);
+    document.getElementById('userName').textContent = fullName;
     document.getElementById('userRole').textContent =
-      'Студент' + (profile.group ? ' · ' + profile.group : '');
+      'Студент' + (session.group ? ' · ' + session.group : '');
   }
 
   function getUnitId() {
@@ -205,12 +202,74 @@
   }
 
   // ============================================================
-  //  2. Рендер юнита
+  //  2. Нормализация заданий: поддержка разных полей и типов
+  // ============================================================
+  function getRawTasks(unit) {
+    if (!unit) return [];
+    const candidates = ['tasks', 'questions', 'exercises', 'items', 'quiz'];
+    for (const key of candidates) {
+      if (Array.isArray(unit[key]) && unit[key].length) return unit[key];
+    }
+    // если tasks — объект, а не массив
+    if (unit.tasks && typeof unit.tasks === 'object') {
+      return Object.values(unit.tasks);
+    }
+    return [];
+  }
+
+  function normalizeType(t) {
+    const type = String(t.type || t.kind || '').toLowerCase();
+    if (['choice', 'single', 'radio', 'multiple-choice', 'mcq'].includes(type)) return 'choice';
+    if (['text', 'input', 'open', 'short-answer', 'short'].includes(type)) return 'text';
+    // эвристика: есть options — значит choice
+    if (Array.isArray(t.options) && t.options.length) return 'choice';
+    return 'text';
+  }
+
+  function normalizeAnswer(t, type) {
+    // для choice ответ может быть индексом, строкой-вариантом или буквой
+    if (type === 'choice') {
+      const raw = t.answer ?? t.correct ?? t.correctIndex ?? t.right;
+      if (typeof raw === 'number') return raw;
+      if (typeof raw === 'string') {
+        const opts = t.options || [];
+        // если строка совпадает с вариантом
+        const idx = opts.findIndex(o => String(o).trim().toLowerCase() === raw.trim().toLowerCase());
+        if (idx >= 0) return idx;
+        // если буква A/B/C/D
+        const letter = raw.trim().toUpperCase();
+        if (/^[A-Z]$/.test(letter)) return letter.charCodeAt(0) - 65;
+        // если число в строке
+        const n = parseInt(raw, 10);
+        if (Number.isFinite(n)) return n;
+      }
+      return -1;
+    }
+    // text
+    const raw = t.answer ?? t.correct ?? t.right ?? '';
+    return String(raw).trim();
+  }
+
+  function normalizeTask(t, i) {
+    const type = normalizeType(t);
+    return {
+      index: i,
+      type,
+      question: t.question || t.q || t.text || t.prompt || `Задание ${i + 1}`,
+      options: type === 'choice' ? (t.options || t.choices || []).map(String) : [],
+      answer: normalizeAnswer(t, type),
+      raw: t
+    };
+  }
+
+  // ============================================================
+  //  3. Рендер юнита
   // ============================================================
   const unitId = getUnitId();
   const unit = unitId ? UNIT_CONTENT[unitId] : null;
-
   const app = document.getElementById('app');
+
+  let normalizedTasks = [];
 
   function renderNotFound() {
     app.innerHTML = `
@@ -222,13 +281,45 @@
     `;
   }
 
+  function renderTask(t) {
+    if (t.type === 'choice') {
+      const opts = t.options.map((o, j) => `
+        <label class="option" data-idx="${j}">
+          <input type="radio" name="task_${t.index}" value="${j}">
+          <span>${o}</span>
+        </label>
+      `).join('');
+      return `
+        <div class="task" data-task="${t.index}">
+          <h3>Задание ${t.index + 1}</h3>
+          <div class="q">${t.question}</div>
+          <div class="options">${opts}</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="task" data-task="${t.index}">
+        <h3>Задание ${t.index + 1}</h3>
+        <div class="q">${t.question}</div>
+        <input type="text" class="task-input" name="task_${t.index}" placeholder="Ваш ответ">
+      </div>
+    `;
+  }
+
   function renderUnit() {
-    const tasks = (unit.tasks || []).map((t, i) => renderTask(t, i)).join('');
+    const rawTasks = getRawTasks(unit);
+    normalizedTasks = rawTasks.map(normalizeTask);
+
+    const tasksHtml = normalizedTasks.length
+      ? normalizedTasks.map(renderTask).join('')
+      : `<div class="task"><div class="q" style="color:var(--muted);">
+           В этом юните пока нет заданий. Проверьте содержимое <code>js/units-content.js</code>.
+         </div></div>`;
 
     app.innerHTML = `
       <div class="unit-head">
         <div>
-          <h1>Юнит ${unit.id}. ${unit.title}</h1>
+          <h1>Юнит ${unit.id}. ${unit.title || ''}</h1>
           <div class="sub">${unit.subtitle || ''}</div>
         </div>
         <div class="unit-badge">${unit.id}</div>
@@ -239,7 +330,7 @@
         <p style="margin-bottom:14px;color:var(--muted);font-size:0.9rem;">
           Ответьте на все задания и нажмите «Проверить». Оценка выставляется за юнит целиком.
         </p>
-        <form id="unitForm">${tasks}</form>
+        <form id="unitForm">${tasksHtml}</form>
 
         <div class="actions">
           <button type="button" class="btn btn-primary" id="checkBtn">Проверить</button>
@@ -257,32 +348,6 @@
     document.getElementById('checkBtn').addEventListener('click', checkAnswers);
   }
 
-  function renderTask(t, i) {
-    if (t.type === 'choice') {
-      const opts = (t.options || []).map((o, j) => `
-        <label class="option" data-idx="${j}">
-          <input type="radio" name="task_${i}" value="${j}">
-          <span>${o}</span>
-        </label>
-      `).join('');
-      return `
-        <div class="task" data-task="${i}">
-          <h3>Задание ${i + 1}</h3>
-          <div class="q">${t.question || ''}</div>
-          <div class="options">${opts}</div>
-        </div>
-      `;
-    }
-    // type === 'text'
-    return `
-      <div class="task" data-task="${i}">
-        <h3>Задание ${i + 1}</h3>
-        <div class="q">${t.question || ''}</div>
-        <input type="text" class="task-input" name="task_${i}" placeholder="Ваш ответ">
-      </div>
-    `;
-  }
-
   function bindTasks() {
     document.querySelectorAll('.option input').forEach(inp => {
       inp.addEventListener('change', () => {
@@ -295,25 +360,25 @@
   }
 
   // ============================================================
-  //  3. Проверка ответов
+  //  4. Проверка ответов
   // ============================================================
   function checkAnswers() {
-    if (!unit.tasks || !unit.tasks.length) {
-      alert('В этом юните пока нет заданий.');
+    if (!normalizedTasks.length) {
+      alert('В этом юните нет заданий. Проверьте js/units-content.js');
       return;
     }
 
     let correct = 0;
-    let total = unit.tasks.length;
+    const total = normalizedTasks.length;
 
-    unit.tasks.forEach((t, i) => {
-      const taskEl = document.querySelector(`.task[data-task="${i}"]`);
+    normalizedTasks.forEach(t => {
+      const taskEl = document.querySelector(`.task[data-task="${t.index}"]`);
       if (!taskEl) return;
 
       if (t.type === 'choice') {
-        const selected = taskEl.querySelector(`input[name="task_${i}"]:checked`);
+        const selected = taskEl.querySelector(`input[name="task_${t.index}"]:checked`);
         const chosen = selected ? parseInt(selected.value, 10) : -1;
-        const right = Number(t.answer);
+        const right = t.answer;
 
         taskEl.querySelectorAll('.option').forEach((opt, j) => {
           opt.classList.remove('correct', 'wrong');
@@ -339,18 +404,30 @@
       `Правильно ${correct} из ${total}. Оценка: ${grade}`;
     box.classList.add('show');
 
-    // Сохраняем результат
+    // ==== СОХРАНЕНИЕ: единый ключ = session.email, с историей ====
     try {
       if (Store.setUserResult) {
-        Store.setUserResult(profile.fullName, unit.id, {
+        Store.setUserResult(session.email, unit.id, {
           score: percent,
           grade,
+          bestScore: percent,
           updatedAt: new Date().toISOString()
         });
       } else {
-        const key = 'results_' + profile.fullName;
+        // fallback
+        const key = 'results_' + session.email;
         const all = JSON.parse(localStorage.getItem(key) || '{}');
-        all[unit.id] = { score: percent, grade, updatedAt: new Date().toISOString() };
+        const prev = all[unit.id] || { attempts: 0, bestScore: 0, history: [] };
+        const history = Array.isArray(prev.history) ? prev.history : [];
+        history.push({ score: percent, grade, date: new Date().toISOString() });
+        all[unit.id] = {
+          score: percent,
+          grade,
+          bestScore: Math.max(prev.bestScore || 0, percent),
+          attempts: (prev.attempts || 0) + 1,
+          updatedAt: new Date().toISOString(),
+          history
+        };
         localStorage.setItem(key, JSON.stringify(all));
       }
     } catch (e) {
@@ -361,7 +438,7 @@
   }
 
   // ============================================================
-  //  4. Инициализация
+  //  5. Инициализация
   // ============================================================
   renderUser();
   if (unit) renderUnit(); else renderNotFound();
